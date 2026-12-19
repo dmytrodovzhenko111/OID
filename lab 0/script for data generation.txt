@@ -1,0 +1,59 @@
+import psycopg2
+from faker import Faker
+
+fake = Faker('uk_UA')
+
+DB_PARAMS = {
+    "dbname": "lab_0",
+    "user": "postgres",
+    "password": "2005047739",
+    "host": "localhost",
+    "port": "5432"
+}
+
+
+def generate_users(count=100):
+    users = []
+    for _ in range(count):
+        name = fake.name()
+        email = fake.unique.email()
+        age = fake.random_int(min=18, max=65)
+        created_at=fake.date_time_this_year().strftime('%Y-%m-%d %H:%M:%S')
+        users.append((name, email, created_at, age))
+    return users
+
+
+def main():
+    try:
+        conn = psycopg2.connect(**DB_PARAMS)
+        cursor = conn.cursor()
+
+        records_to_insert = generate_users(100)
+
+        insert_query = """
+            INSERT INTO users (name, email, created_at, age)
+            VALUES (%s, %s, %s, %s);
+        """
+
+        cursor.executemany(insert_query, records_to_insert)
+
+        conn.commit()
+
+        print(f"Успішно додано записів: {cursor.rowcount}")
+
+        cursor.execute("SELECT * FROM users LIMIT 5;")
+        rows = cursor.fetchall()
+
+        print("\n--- Приклад згенерованих даних з БД ---")
+        for row in rows:
+            print(row)
+
+        cursor.close()
+        conn.close()
+
+    except Exception as error:
+        print(f" Помилка при виконанні: {error}")
+
+
+if __name__ == "__main__":
+    main()
